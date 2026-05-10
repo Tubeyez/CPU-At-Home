@@ -1,0 +1,3 @@
+MOV R1, 5
+ADD R1, 10
+PRINT R1
