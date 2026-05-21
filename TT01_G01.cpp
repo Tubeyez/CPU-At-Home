@@ -18,7 +18,21 @@ public:
     }
 
     void dump() {
-        cout << "CPU initialized" << endl;
+        cout << "\nRegisters:\n";
+
+        for (int i = 0; i < 8; i++) {
+            cout << "R" << i << ": " << R[i] << endl;
+        }
+
+        cout << "PC: " << PC << endl;
+    }
+
+    void setRegister(int index, int value) {
+        R[index] = value;
+    }
+
+    int getRegister(int index) {
+        return R[index];
     }
 };
 
@@ -28,14 +42,11 @@ private:
 
 public:
     void run() {
-    loadProgram("program.asm");
-
-    cout << "Program loaded:" << endl;
-
     for (string &inst : instructions) {
-        cout << inst << endl;
+        executeInstruction(inst);
+        }
+    cpu.dump();
     }
-}
     vector<string> instructions;
 
     void loadProgram(string filename) {
@@ -47,8 +58,28 @@ public:
     while (getline(file, line)) {
         if (line != "")
             instructions.push_back(line);
+        }
     }
-}
+
+    void executeInstruction(string inst) {
+        stringstream ss(inst);
+
+        string command;
+        ss >> command;
+
+        if (command == "MOV") {
+            string reg;
+            int value;
+            
+            getline(ss, reg, ',');
+            ss >> value;
+
+            reg = reg.substr(reg.find('R'));
+            int regIndex = reg[1] - '0';
+
+            cpu.setRegister(regIndex, value);
+        }
+    }
 };
 
 int main(int argc, char* argv[]) {
