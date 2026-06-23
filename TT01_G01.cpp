@@ -1,94 +1,431 @@
 #include <iostream>
-#include <vector>
 #include <fstream>
 #include <sstream>
+#include <string>
 using namespace std;
 
-class CPU {
+template <class T>
+class Node {
+public:
+    T data;
+    Node<T>* next;
+
+    Node(T value) {
+        data = value;
+        next = nullptr;
+    }
+};
+
+template <class T>
+class MyList {
 private:
-    int R[8];              //registers R0 to R7
-    int memory[64];        
-    int PC;                //program counter
+    Node<T>* head;
+    Node<T>* tail;
+    int size;
 
 public:
-    CPU() {
-        PC = 0;
-        for (int i = 0; i < 8; i++) R[i] = 0;
-        for (int i = 0; i < 64; i++) memory[i] = 0;
+
+    MyList() {
+        head = nullptr;
+        tail = nullptr;
+        size = 0;
+    }
+
+    ~MyList() {
+        Node<T>* current = head;
+
+        while(current != nullptr) {
+            Node<T>* temp = current;
+            current = current->next;
+            delete temp;
+        }
+    }
+
+    void pushBack(T value) {
+
+        Node<T>* newNode = new Node<T>(value);
+
+        if(head == nullptr) {
+            head = newNode;
+            tail = newNode;
+        }
+        else {
+            tail->next = newNode;
+            tail = newNode;
+        }
+
+        size++;
+    }
+
+    T get(int index) {
+
+        Node<T>* current = head;
+
+        for(int i=0;i<index;i++) {
+            current = current->next;
+        }
+
+        return current->data;
+    }
+
+    int getSize() {
+        return size;
+    }
+};
+
+template <class T>
+class MyStack {
+
+private:
+
+    Node<T>* topNode;
+
+public:
+
+    MyStack() {
+        topNode = nullptr;
+    }
+
+    bool isEmpty() {
+        return topNode == nullptr;
+    }
+
+    void push(T value) {
+
+        Node<T>* newNode = new Node<T>(value);
+
+        newNode->next = topNode;
+
+        topNode = newNode;
+    }
+
+    T pop() {
+
+        if(isEmpty()) {
+            cout << "Stack Underflow" << endl;
+            exit(1);
+        }
+
+        T value = topNode->data;
+
+        Node<T>* temp = topNode;
+
+        topNode = topNode->next;
+
+        delete temp;
+
+        return value;
+    }
+};
+
+template <class T>
+class MyQueue {
+
+private:
+
+    Node<T>* frontNode;
+    Node<T>* rearNode;
+
+public:
+
+    MyQueue() {
+        frontNode = nullptr;
+        rearNode = nullptr;
+    }
+
+    bool isEmpty() {
+        return frontNode == nullptr;
+    }
+
+    void enqueue(T value) {
+
+        Node<T>* newNode = new Node<T>(value);
+
+        if(rearNode == nullptr) {
+            frontNode = newNode;
+            rearNode = newNode;
+        }
+        else {
+            rearNode->next = newNode;
+            rearNode = newNode;
+        }
+    }
+
+    T dequeue() {
+
+        if(isEmpty()) {
+            cout << "Queue Empty" << endl;
+            exit(1);
+        }
+
+        T value = frontNode->data;
+
+        Node<T>* temp = frontNode;
+
+        frontNode = frontNode->next;
+
+        if(frontNode == nullptr)
+            rearNode = nullptr;
+
+        delete temp;
+
+        return value;
+    }
+};
+
+class Register {
+
+protected:
+
+    signed char value;
+
+public:
+
+    Register() {
+        value = 0;
+    }
+
+    virtual void setValue(int v) {
+        value = (signed char)v;
+    }
+
+    virtual int getValue() const {
+        return value;
+    }
+
+    virtual ~Register() {}
+};
+
+class GeneralRegister : public Register {
+
+public:
+
+    GeneralRegister() : Register() {
+    }
+};
+
+class FlagRegister {
+
+private:
+
+    bool CF;
+    bool OF;
+    bool UF;
+    bool ZF;
+
+public:
+
+    FlagRegister() {
+
+        CF = false;
+        OF = false;
+        UF = false;
+        ZF = false;
+    }
+
+    void resetCarry() {
+        CF = false;
+    }
+
+    void resetOverflow() {
+        OF = false;
+    }
+
+    void resetUnderflow() {
+        UF = false;
+    }
+
+    void resetZero() {
+        ZF = false;
+    }
+
+    void setFlags(int result) {
+
+        OF = (result > 127);
+
+        UF = (result < -128);
+
+        ZF = (result == 0);
+
+        CF = OF || UF;
+    }
+
+    bool getCF() {
+        return CF;
+    }
+
+    bool getOF() {
+        return OF;
+    }
+
+    bool getUF() {
+        return UF;
+    }
+
+    bool getZF() {
+        return ZF;
+    }
+};
+
+class Memory {
+
+private:
+
+    signed char mem[64];
+
+public:
+
+    Memory() {
+
+        for(int i = 0; i < 64; i++) {
+            mem[i] = 0;
+        }
+    }
+
+    void write(int address, int value) {
+
+        if(address >= 0 && address < 64) {
+            mem[address] = (signed char)value;
+        }
+    }
+
+    int read(int address) {
+
+        if(address >= 0 && address < 64) {
+            return mem[address];
+        }
+
+        return 0;
     }
 
     void dump() {
-        cout << "\nRegisters:\n";
 
-        for (int i = 0; i < 8; i++) {
-            cout << "R" << i << ": " << R[i] << endl;
+        cout << "\nMemory:\n";
+
+        for(int i = 0; i < 64; i++) {
+
+            cout << (int)mem[i] << " ";
+
+            if((i + 1) % 8 == 0)
+                cout << endl;
         }
-
-        cout << "PC: " << PC << endl;
-    }
-
-    void setRegister(int index, int value) {
-        R[index] = value;
-    }
-
-    int getRegister(int index) {
-        return R[index];
     }
 };
 
-class Runner {
+class CPU {
+
 private:
-    CPU cpu;
+
+    GeneralRegister registers[8];
+
+    Register PC;
+
+    Register SI;
+
+    Memory memory;
+
+    FlagRegister flags;
+
+    MyStack<int> stack;
 
 public:
-    void run() {
-    for (string &inst : instructions) {
-        executeInstruction(inst);
-        }
-    cpu.dump();
-    }
-    vector<string> instructions;
 
-    void loadProgram(string filename) {
-    ifstream file(filename);
-    string line;
-    
-    instructions.clear();
-
-    while (getline(file, line)) {
-        if (line != "")
-            instructions.push_back(line);
-        }
+    CPU() {
     }
 
-    void executeInstruction(string inst) {
-        stringstream ss(inst);
+    GeneralRegister& getRegister(int index) {
 
-        string command;
-        ss >> command;
+        return registers[index];
+    }
 
-        if (command == "MOV") {
-            string reg;
-            int value;
-            
-            getline(ss, reg, ',');
-            ss >> value;
+    Memory& getMemory() {
 
-            reg = reg.substr(reg.find('R'));
-            int regIndex = reg[1] - '0';
+        return memory;
+    }
 
-            cpu.setRegister(regIndex, value);
+    FlagRegister& getFlags() {
+
+        return flags;
+    }
+
+    MyStack<int>& getStack() {
+
+        return stack;
+    }
+
+    void incrementPC() {
+
+        PC.setValue(PC.getValue() + 1);
+    }
+
+    int getPC() {
+
+        return PC.getValue();
+    }
+
+    void dump() {
+
+        cout << "\n===== REGISTERS =====\n";
+
+        for(int i = 0; i < 8; i++) {
+
+            cout << "R" << i << ": "
+                 << registers[i].getValue()
+                 << endl;
         }
+
+        cout << "\nPC: "
+             << PC.getValue()
+             << endl;
+
+        cout << "SI: "
+             << SI.getValue()
+             << endl;
+
+        cout << "\nFLAGS\n";
+
+        cout << "CF: " << flags.getCF() << endl;
+        cout << "OF: " << flags.getOF() << endl;
+        cout << "UF: " << flags.getUF() << endl;
+        cout << "ZF: " << flags.getZF() << endl;
+
+        memory.dump();
     }
 };
 
-int main(int argc, char* argv[]) {
-    Runner r;
-    if (argc < 2) {
-        cout << "No file provided" << endl;
-        return 1;
+class Instruction {
+
+public:
+
+    virtual void execute(CPU& cpu) = 0;
+
+    virtual ~Instruction() {
     }
-    r.loadProgram(argv[1]);
-    r.run();
+};
+
+class TestInstruction : public Instruction {
+
+public:
+
+    void execute(CPU& cpu) override {
+
+        cpu.getRegister(0).setValue(99);
+
+        cpu.incrementPC();
+    }
+};
+
+int main() {
+
+    CPU cpu;
+
+    Instruction* inst = new TestInstruction();
+
+    inst->execute(cpu);
+
+    cpu.dump();
+
+    delete inst;
+
     return 0;
 }
